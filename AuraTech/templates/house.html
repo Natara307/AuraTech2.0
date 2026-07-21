@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard Cabina</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            text-align: center;
+        }
+
+        canvas {
+            max-width: 700px;
+            margin: 20px auto;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Cabina Flujo Laminar</h1>
+
+<h2 id="estado">Estado: ---</h2>
+
+<h3>🌡️ Temperatura</h3>
+<canvas id="grafTemp"></canvas>
+
+<h3>⚙️ PWM Motor</h3>
+<canvas id="grafVel"></canvas>
+
+<script>
+let labels = [];
+let tempData = [];
+let velData = [];
+
+const grafTemp = new Chart(document.getElementById('grafTemp'), {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Temperatura (°C)',
+            data: tempData,
+            borderWidth: 2
+        }]
+    },
+    options: { animation: false }
+});
+
+const grafVel = new Chart(document.getElementById('grafVel'), {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'PWM (%)',
+            data: velData,
+            borderWidth: 2
+        }]
+    },
+    options: { animation: false }
+});
+
+async function actualizar() {
+    try {
+        const res = await fetch('/datos');
+        const data = await res.json();
+
+        console.log("📊 DATA:", data);
+
+        let temp = Number(data.temperatura);
+        let vel = Number(data.velocidad);
+
+        if (!isNaN(temp) && !isNaN(vel)) {
+
+            let hora = new Date().toLocaleTimeString();
+
+            labels.push(hora);
+            tempData.push(temp);
+            velData.push(vel);
+
+            document.getElementById("estado").innerText =
+                "Estado: " + data.estado;
+
+            if (labels.length > 20) {
+                labels.shift();
+                tempData.shift();
+                velData.shift();
+            }
+
+            grafTemp.update();
+            grafVel.update();
+        }
+
+    } catch (e) {
+        console.log("❌ Error:", e);
+    }
+}
+
+setInterval(actualizar, 2000);
+</script>
+
+</body>
+</html>
